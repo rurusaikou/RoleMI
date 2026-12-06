@@ -6,10 +6,11 @@
 export const BACKEND_URL = "http://localhost:8787";
 export const USAGE_MODULES = Object.freeze([
   "jd_extract", "jd_manual", "favorite", "resume_import", "deep_analysis",
-  "resume_profile", "resume_match", "resume_revision", "greeting", "excel_export"
+  "resume_profile", "resume_markdown", "resume_match", "resume_revision", "greeting", "excel_export"
 ]);
 export const AI_MODULES = Object.freeze({
   "deep-analysis": "deep_analysis", "resume-profile": "resume_profile",
+  "resume-markdown": "resume_markdown",
   "resume-match": "resume_match", "resume-revisions": "resume_revision", greeting: "greeting",
   "settings-test": "settings_test"
 });

@@ -23,6 +23,37 @@ test("收藏导出、清空确认和异步按钮锁定保持一致", async () =>
   assert.match(css, /\.star-btn[\s\S]*?transition:/);
 });
 
+test("修改建议页提供 QuickResume 导入入口和可见状态", async () => {
+  const [html, controller, css, manifest] = await Promise.all([
+    readFile(new URL("src/popup.html", root), "utf8"),
+    readFile(new URL("src/app/controllers/resume-controller.js", root), "utf8"),
+    readFile(new URL("src/popup.css", root), "utf8"),
+    readFile(new URL("manifest.json", root), "utf8").then(JSON.parse)
+  ]);
+  assert.match(html, /id="editInQuickResumeBtn"[^>]*>去修改<\/button>/);
+  assert.match(html, /id="quickResumeStatus"[^>]*role="status"/);
+  assert.match(controller, /openInQuickResume\(currentJob\(\), state\.resumeState\.data\)/);
+  assert.doesNotMatch(controller, /已在 QuickResume 新建/);
+  assert.match(controller, /chrome\.scripting\.executeScript\([\s\S]*?world: "MAIN"/);
+  assert.match(css, /\.revision-card-head[\s\S]*?grid-template-columns: 36px minmax\(0, 1fr\) auto/);
+  assert.ok(manifest.host_permissions.includes("https://resume.rolemi.top/*"));
+});
+
+test("右上角菜单提供关于 RoleMI 页面和 GitHub 入口", async () => {
+  const [html, navigation, css] = await Promise.all([
+    readFile(new URL("src/popup.html", root), "utf8"),
+    readFile(new URL("src/app/controllers/navigation-controller.js", root), "utf8"),
+    readFile(new URL("src/popup.css", root), "utf8")
+  ]);
+  assert.match(html, /id="aboutBtn"[^>]*>[\s\S]*?about-menu-icon[^>]*>ⓘ<\/span>关于 RoleMI<\/button>/);
+  assert.match(html, /id="helpBtn"[\s\S]*?id="feedbackBtn"[\s\S]*?id="aboutBtn"/);
+  assert.match(html, /id="aboutView"[\s\S]*?Hi，很高兴你发现了 RoleMI/);
+  assert.match(html, /href="https:\/\/github\.com\/rurusaikou\/RoleMI"[^>]*target="_blank"/);
+  assert.match(navigation, /openUtilityView\("about"\)/);
+  assert.match(navigation, /#aboutBackBtn/);
+  assert.match(css, /\.about-github\s*\{[\s\S]*?display: inline-flex;[\s\S]*?background: #f7faff;/);
+});
+
 test("首页标签、返回文案和岗位分析状态保持一致", async () => {
   const [html, jobs, navigation, view] = await Promise.all([
     readFile(new URL("src/popup.html", root), "utf8"),

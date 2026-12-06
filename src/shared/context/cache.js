@@ -3,6 +3,7 @@
  * 统一简历阻断规则，阻止旧输入或旧版本结果被下游任务复用。
  */
 import { MODEL_INPUT_LIMITS } from "../ai/token-limits.js";
+import { resumeTextLength } from "./resume-text.js";
 import { newId } from "./identity.js";
 
 export const CONTEXT_VERSION = 1;
@@ -64,7 +65,7 @@ export function reusableAnalysis(job) {
 
 // 内容、Schema 和 Prompt 三个版本都一致才可复用；resultId 让下游识别同内容重新生成的 Profile。
 export function resumeBlockingMessage(resume) {
-  const length = String(resume?.rawText || "").trim().length;
+  const length = resumeTextLength(resume?.rawText);
   if (length > MODEL_INPUT_LIMITS.resumeProfileChars) return `当前文档共 ${length} 字，超过 ${MODEL_INPUT_LIMITS.resumeProfileChars} 字上限，不进入后续分析。请清除后上传精简版简历。`;
   return isInvalidResume(resume) ? "当前文档不是有效简历，请清除后上传简历。" : "";
 }

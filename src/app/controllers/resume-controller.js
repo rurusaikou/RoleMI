@@ -3,13 +3,50 @@
  * Controller 只连接 DOM、State 与业务动作，不包含 Prompt / Provider 细节。
  */
 import { clearCurrentResume, handleResumeFile, renderResumeStatus, restoreResume } from "../../features/resume/workflow.js";
+import { isQuickResumeDeepLink, quickResumePayload, QUICKRESUME_URL } from "../../features/resume/quickresume.js";
 import { renderResumeMatchView } from "../../features/resume-match/view.js";
 import { resumeBlockingMessage } from "../../shared/context/cache.js";
 import { qs } from "../../shared/ui/dom.js";
 import { currentJob, resetResumeDependentTasks, state, syncTaskState } from "../runtime.js";
-import { runResumePipeline, runResumeRevision, runResumeUnderstanding } from "../task-runner.js";
+import { runResumeMarkdown, runResumePipeline, runResumeRevision, runResumeUnderstanding } from "../task-runner.js";
 
 let actions = { refresh: () => {}, setStep: () => {} };
+
+function waitForTab(tabId, timeoutMs = 10000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => finish(new Error("QuickResume 打开超时，请检查网络后重试。")), timeoutMs);
+    const onUpdated = (updatedId, changeInfo) => {
+      if (updatedId === tabId && changeInfo.status === "complete") finish();
+    };
+    const finish = error => {
+      clearTimeout(timer);
+      chrome.tabs.onUpdated.removeListener(onUpdated);
+      error ? reject(error) : resolve();
+    };
+    chrome.tabs.onUpdated.addListener(onUpdated);
+    chrome.tabs.get(tabId).then(tab => { if (tab.status === "complete") finish(); }).catch(finish);
+  });
+}
+
+async function openInQuickResume(job, resume) {
+  const tab = await chrome.tabs.create({ url: QUICKRESUME_URL, active: true });
+  await waitForTab(tab.id);
+  // QuickResume 的导入函数存在于页面主世界；扩展只传入最小 payload，并在跳转前再次校验返回 Origin/路径。
+  const [{ result } = {}] = await chrome.scripting.executeScript({
+    target: { tabId: tab.id },
+    world: "MAIN",
+    args: [quickResumePayload(job, resume)],
+    func: async payload => {
+      if (typeof QuickResumeWeb === "undefined" || typeof QuickResumeWeb.importResume !== "function") {
+        throw new Error("QuickResume 导入能力不可用");
+      }
+      return QuickResumeWeb.importResume(payload);
+    }
+  });
+  if (!result?.success || !isQuickResumeDeepLink(result.url)) throw new Error("QuickResume 返回了无效的简历地址。");
+  await chrome.tabs.update(tab.id, { url: result.url });
+  return result;
+}
 
 export function configureResumeController(nextActions = {}) {
   actions = { ...actions, ...nextActions };
@@ -95,6 +132,34 @@ export async function restoreResumeState() {
 }
 
 export function bindResumeEvents() {
+  qs("#editInQuickResumeBtn").addEventListener("click", async () => {
+    const button = qs("#editInQuickResumeBtn");
+    const status = qs("#quickResumeStatus");
+    if (button.disabled) return;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    button.textContent = "正在导入…";
+    status.classList.add("is-hidden");
+    try {
+      if (state.resumeState.markdownGenerating) throw new Error("简历正在转换为 Markdown，请稍后再试。");
+      if (!state.resumeState.data?.markdown?.text) {
+        status.textContent = "正在生成简历 Markdown…";
+        status.classList.remove("is-hidden");
+        const ready = await runResumeMarkdown({ onUpdate: actions.refresh });
+        if (!ready) throw new Error(state.resumeState.markdownError || "简历 Markdown 生成失败，请重试。");
+      }
+      await openInQuickResume(currentJob(), state.resumeState.data);
+      status.textContent = "";
+      status.classList.add("is-hidden");
+    } catch (error) {
+      status.textContent = error.message || "导入 QuickResume 失败，请检查网络后重试。";
+      status.classList.remove("is-hidden");
+    } finally {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+      button.textContent = "去修改";
+    }
+  });
   qs("#suggestList").addEventListener("click", async (event) => {
     if (!event.target.closest("#retryRevisionBtn")) return;
     if (state.resumeState.parsing || state.resumeState.understanding) return;

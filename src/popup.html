@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="./popup.css">
   </head>
   <body>
+    <svg class="icon-symbols" aria-hidden="true"><defs><symbol id="thumbUpIcon" viewBox="0 0 24 24"><path d="M7 10v10H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2h3Zm0 10h9.4a2 2 0 0 0 1.9-1.4l2.4-7A2 2 0 0 0 18.8 9H14l.7-3.3A3 3 0 0 0 11.8 2L7 10Z"></path></symbol></defs></svg>
     <aside id="plugin" class="plugin">
       <header class="plugin-header">
         <button id="homeBtn" class="brand-home" type="button" aria-label="返回 RoleMI 首页"><img class="logo" src="../assets/icons/logo-transparent-128.png" width="26" height="26" alt=""><span>RoleMI</span></button>
@@ -17,6 +18,7 @@
             <button id="settingsBtn" class="header-menu-item is-hidden" type="button" role="menuitem"><span aria-hidden="true">⚙</span>服务设置</button>
             <button id="helpBtn" class="header-menu-item" type="button" role="menuitem"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"></path><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5v-16Z"></path></svg>使用帮助</button>
             <button id="feedbackBtn" class="header-menu-item" type="button" role="menuitem"><span aria-hidden="true">☵</span>反馈建议</button>
+            <button id="aboutBtn" class="header-menu-item" type="button" role="menuitem"><span class="about-menu-icon" aria-hidden="true">ⓘ</span>关于 RoleMI</button>
           </div>
         </div>
       </header>
@@ -194,7 +196,7 @@
             </div>
             <ul id="analysisIdeal"></ul>
           </article>
-          <p class="analysis-note analysis-result-card">小贴士：以上信息基于岗位描述分析得出，建议结合面试进一步验证与补充。</p>
+          <div class="result-feedback analysis-result-card" data-feedback-module="deep_analysis"><span class="result-feedback-label" role="status" aria-live="polite">有帮助吗？</span><div class="result-feedback-actions"><button type="button" data-rating="helpful" aria-label="有帮助" title="有帮助"><svg class="feedback-thumb" aria-hidden="true"><use href="#thumbUpIcon"></use></svg></button><button type="button" data-rating="unhelpful" aria-label="没有帮助" title="没有帮助"><svg class="feedback-thumb is-down" aria-hidden="true"><use href="#thumbUpIcon"></use></svg></button></div></div>
         </div>
 
         <div id="matchStep" class="step-view">
@@ -242,7 +244,7 @@
               <button id="toGreetingBtn" class="soft-btn" type="button">生成求职开场白</button>
               <button id="toRevisionBtn" class="primary" type="button">查看修改建议</button>
             </div>
-            <p class="note">从岗位要求出发，识别你的匹配优势、可迁移能力与关键缺口。</p>
+            <div class="result-feedback" data-feedback-module="resume_match"><span class="result-feedback-label" role="status" aria-live="polite">有帮助吗？</span><div class="result-feedback-actions"><button type="button" data-rating="helpful" aria-label="有帮助" title="有帮助"><svg class="feedback-thumb" aria-hidden="true"><use href="#thumbUpIcon"></use></svg></button><button type="button" data-rating="unhelpful" aria-label="没有帮助" title="没有帮助"><svg class="feedback-thumb is-down" aria-hidden="true"><use href="#thumbUpIcon"></use></svg></button></div></div>
           </div>
         </div>
 
@@ -297,6 +299,7 @@
               <button id="copyGreetingBtn" class="primary" type="button">▣ 复制</button>
             </div>
             <p id="copyStatus" class="greeting-note" role="status"></p>
+            <div class="result-feedback" data-feedback-module="greeting"><span class="result-feedback-label" role="status" aria-live="polite">有帮助吗？</span><div class="result-feedback-actions"><button type="button" data-rating="helpful" aria-label="有帮助" title="有帮助"><svg class="feedback-thumb" aria-hidden="true"><use href="#thumbUpIcon"></use></svg></button><button type="button" data-rating="unhelpful" aria-label="没有帮助" title="没有帮助"><svg class="feedback-thumb is-down" aria-hidden="true"><use href="#thumbUpIcon"></use></svg></button></div></div>
           </article>
         </div>
 
@@ -309,17 +312,19 @@
           <article id="resumeSuggestionsCard" class="card resume-suggestions is-hidden">
             <div class="revision-card-head">
               <span class="revision-head-icon">≡</span>
-              <div>
+              <div class="revision-head-copy">
                 <h2>简历修改建议</h2>
                 <p>基于当前岗位分析，建议从以下方向优化，提升与岗位的匹配度。</p>
               </div>
+              <button id="editInQuickResumeBtn" class="revision-edit-btn" type="button">去修改</button>
             </div>
+            <p id="quickResumeStatus" class="revision-edit-status is-hidden" role="status"></p>
             <div id="revisionPriority" class="revision-priority is-hidden">
               <span>☼</span>
               <strong id="revisionPriorityText"></strong>
             </div>
             <div id="suggestList" class="resume-revision-list"></div>
-            <p class="revision-tip">基于已有真实经历优化表达，提升简历与目标岗位的相关性。</p>
+            <div class="result-feedback" data-feedback-module="resume_revision"><span class="result-feedback-label" role="status" aria-live="polite">有帮助吗？</span><div class="result-feedback-actions"><button type="button" data-rating="helpful" aria-label="有帮助" title="有帮助"><svg class="feedback-thumb" aria-hidden="true"><use href="#thumbUpIcon"></use></svg></button><button type="button" data-rating="unhelpful" aria-label="没有帮助" title="没有帮助"><svg class="feedback-thumb is-down" aria-hidden="true"><use href="#thumbUpIcon"></use></svg></button></div></div>
           </article>
         </div>
       </section>
@@ -402,6 +407,41 @@
             <details class="help-item"><summary><span><strong>导出收藏</strong><small>导出收藏岗位，便于整理和备份。</small></span></summary><div><p>把收藏岗位及已有分析结果整理成 Excel 文件。</p><ol><li>进入“收藏”。</li><li>点击“导出收藏”。</li><li>在下载目录中打开文件。</li></ol></div></details>
           </section>
         </div>
+      </section>
+
+      <section id="aboutView" class="view utility-view">
+        <div class="sub-header"><button id="aboutBackBtn" class="back-inline" type="button">‹ 返回</button></div>
+        <article class="about-content">
+          <header class="about-hero">
+            <div><h1>Hi，很高兴你发现了 RoleMI :)</h1><p>Know the role. Make it yours.</p></div>
+          </header>
+
+          <section><h2>为什么做这个产品？</h2>
+            <p>最近我也在准备找工作。在看 JD 的过程中，我发现，很多时候不是找不到感兴趣的岗位，而是不知道这个岗位到底适不适合自己。</p>
+            <p>尤其是想换一个职业方向的时候，会有很多疑问：我之前的经验还有用吗？我和这个岗位差在哪里？我真的需要满足 JD 上的所有要求吗？</p>
+            <p>我想，应该不止我一个人有这样的困惑吧。于是就有了 <b>RoleMI</b>。</p>
+            <p>最开始只是想做一个方便自己找工作的小工具，后来觉得，也许它能帮到一些和我有着同样困惑的人。</p>
+          </section>
+
+          <section><h2>你可以用它做什么？</h2>
+            <ul>
+              <li>收藏感兴趣的岗位，不用再到处翻截图和聊天记录。</li>
+              <li>分析 JD，看看这个岗位到底是做什么的，需要什么样的人。</li>
+              <li>结合自己的经历，看看有哪些优势，又有哪些不足。</li>
+              <li>针对不同的岗位修改简历，帮自己把话说清楚。</li>
+              <li>不知道怎么跟 HR 打招呼的时候，也可以让它帮帮忙。</li>
+            </ul>
+            <p class="about-note">不过，不用太在意 AI 给出的匹配结果。它只是给你提供一个参考，喜欢的岗位，想投就投嘛，万一呢？</p>
+          </section>
+
+          <section><h2>关于这个小项目</h2>
+            <p>RoleMI 是我利用下班后的时间一点点做出来的，还有很多不完善的地方。如果你觉得哪里不好用，或者有什么想要的功能，欢迎告诉我。我会认真看的。</p>
+            <p>如果你对这个项目本身感兴趣，也欢迎来<a class="about-github" href="https://github.com/rurusaikou/RoleMI" target="_blank" rel="noreferrer">GitHub↗</a>逛逛。</p>
+
+          </section>
+
+          <footer><p>找工作已经够辛苦啦，希望这个小工具能让你稍微轻松一点。</p><strong>也祝我们都能找到自己喜欢的工作。</strong></footer>
+        </article>
       </section>
 
       <section id="feedbackView" class="view utility-view">

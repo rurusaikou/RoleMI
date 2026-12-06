@@ -32,7 +32,8 @@ test("岗位池空状态展示独立欢迎页并隐藏岗位管理工具", async
   const titleActions = html.match(/<div class="title-actions">[\s\S]*?<\/div>/)?.[0] || "";
   assert.ok(!titleActions.includes('id="count"'));
   assert.match(css, /\.search-row\s*\{[\s\S]*?grid-template-columns: minmax\(0, 1fr\) 38px/);
-  assert.ok(!html.includes("JD"), "界面文案不应再混用 JD");
+  const jobsView = html.match(/<section id="jobsView"[\s\S]*?<section id="manualView"/)?.[0] || "";
+  assert.ok(!jobsView.includes("JD"), "岗位池主界面文案不应混用 JD");
   for (const button of ["JD 结构化", "Excel 导出", "收藏归档", "沟通草稿"]) {
     assert.ok(!emptyPanel.includes(button));
   }

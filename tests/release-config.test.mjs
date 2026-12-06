@@ -10,6 +10,7 @@ test("release source manifest uses on-demand extraction instead of broad persist
   assert.ok(!manifest.host_permissions.includes("<all_urls>"));
   assert.deepEqual(manifest.host_permissions, [
     "http://localhost:8787/*",
+    "https://resume.rolemi.top/*",
     "*://*.zhipin.com/*",
     "*://*.zhaopin.com/*",
     "*://*.liepin.com/*"

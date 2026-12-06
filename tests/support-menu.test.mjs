@@ -97,6 +97,40 @@ test("反馈快照按浏览器存储层级拆分 Match 与 Revision", async () =
   });
 });
 
+test("四个结果模块使用一键点赞点踩并只提交对应快照", async () => {
+  const [html, css] = await Promise.all([
+    readFile(new URL("src/popup.html", root), "utf8"),
+    readFile(new URL("src/popup.css", root), "utf8")
+  ]);
+  for (const module of ["deep_analysis", "resume_match", "resume_revision", "greeting"]) {
+    assert.match(html, new RegExp(`data-feedback-module="${module}"`));
+  }
+  assert.equal((html.match(/data-rating="helpful"/g) || []).length, 4);
+  assert.equal((html.match(/data-rating="unhelpful"/g) || []).length, 4);
+  assert.equal((html.match(/class="result-feedback-label"/g) || []).length, 4);
+  for (const removed of ["小贴士：以上信息基于岗位描述", "从岗位要求出发，识别你的匹配优势", "基于已有真实经历优化表达"]) {
+    assert.ok(!html.includes(removed));
+  }
+  assert.match(css, /\.result-feedback\s*\{[\s\S]*?justify-content: flex-end[\s\S]*?gap: 8px/);
+  assert.match(css, /\.result-feedback-actions button\s*\{[\s\S]*?width: 28px;[\s\S]*?height: 28px/);
+  assert.match(css, /button\.is-selected\s*\{[\s\S]*?color: var\(--primary\);[\s\S]*?background: transparent/);
+
+  const { quickFeedbackPayload } = await import("../src/app/controllers/feedback-controller.js");
+  const job = {
+    id: "job-1", title: "AI 产品经理", description: "负责 AI 产品",
+    deepAnalysis: { essence: ["AI 产品"] },
+    resumeMatch: { result: { level: "匹配", revisions: [{ summary: "突出成果" }], revisionCompleted: true } },
+    greeting: { result: { greeting: "您好" } }
+  };
+  const payload = await quickFeedbackPayload(job, "resume_revision", "unhelpful", "00000000-0000-4000-8000-000000000001");
+  assert.equal(payload.type, "result_unhelpful");
+  assert.equal(payload.content, "quick_rating:resume_revision");
+  assert.equal(payload.deep_analysis_result, null);
+  assert.equal(payload.match_result, null);
+  assert.deepEqual(payload.revision_result.revisions, [{ summary: "突出成果" }]);
+  assert.equal(payload.greeting_result, null);
+});
+
 test("岗位分析状态卡在不同宽度保持指定对齐", async () => {
   const css = await readFile(new URL("src/popup.css", root), "utf8");
   assert.match(css, /#analysisStatusCard\s*\{[\s\S]*?display: grid;[\s\S]*?grid-template-columns: minmax\(0, 1fr\) auto/);

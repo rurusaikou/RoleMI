@@ -8,6 +8,7 @@ import { structureResumeText } from "./extractor.js";
 import { parseResumeFile } from "./parser.js";
 import { resumeBlockingMessage, reusableResumeProfile } from "../../shared/context/cache.js";
 import { clearResume, getResume, setResume } from "./storage.js";
+import { resumeTextLength } from "../../shared/context/resume-text.js";
 
 const EMPTY_RESUME_MESSAGE = "当前还没有简历。支持 PDF / DOCX，提取文本不超过 4000 字；超限不进入分析。";
 
@@ -21,6 +22,7 @@ export async function handleResumeFile(state, file, callbacks) {
   state.resumeState.parsing = true;
   state.resumeState.uploadError = null;
   state.resumeState.profileError = null;
+  state.resumeState.markdownError = null;
   callbacks.updateMatchState();
 
   try {
@@ -75,6 +77,7 @@ export async function clearCurrentResume(state, callbacks) {
     state.resumeState.understanding = false;
     state.resumeState.uploadError = null;
     state.resumeState.profileError = null;
+    state.resumeState.markdownError = null;
     renderEmptyResume();
     callbacks.setStep("match");
   } catch (error) {
@@ -100,7 +103,7 @@ export function renderResumeStatus(state) {
     return;
   }
   const label = resume.source?.fileName || "本地简历";
-  const length = String(resume.rawText || "").length;
+  const length = resumeTextLength(resume.rawText);
   if (state.resumeState.parsing) {
     qs("#resumeStatus").textContent = `正在解析：${label}...`;
     return;
@@ -134,7 +137,7 @@ function markResumeReady(state, label, callbacks) {
 }
 
 function parsedResumeStatus(label, resume) {
-  const length = String(resume && resume.rawText || "").length;
+  const length = resumeTextLength(resume?.rawText);
   const suffix = length ? `共提取 ${length} 字，` : "";
   return `已解析：${label}。${suffix}将检查是否为有效简历。`;
 }

@@ -30,6 +30,7 @@
   ],
   "host_permissions": [
     "http://localhost:8787/*",
+    "https://resume.rolemi.top/*",
     "*://*.zhipin.com/*",
     "*://*.zhaopin.com/*",
     "*://*.liepin.com/*"

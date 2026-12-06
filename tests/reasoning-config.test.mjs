@@ -7,6 +7,7 @@ test("AI 任务按价值分层配置 reasoning effort", () => {
     deepAnalysis: "none",
     deepAnalysisRetry: "none",
     resumeProfile: "none",
+    resumeMarkdown: "none",
     resumeMatch: "none",
     resumeMatchRetry: "none",
     resumeRevision: "low",

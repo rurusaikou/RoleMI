@@ -24,6 +24,9 @@ export const MODEL_TOKEN_LIMITS = {
   resumeProfile: {
     outputTokens: 4000
   },
+  resumeMarkdown: {
+    outputTokens: 7000
+  },
   resumeMatch: {
     outputTokens: 4000,
     retryOutputTokens: 6000,
@@ -52,6 +55,7 @@ export const MODEL_REASONING_EFFORT = {
   deepAnalysis: "none",
   deepAnalysisRetry: "none",
   resumeProfile: "none",
+  resumeMarkdown: "none",
   resumeMatch: "none",
   resumeMatchRetry: "none",
   resumeRevision: "low",

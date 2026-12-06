@@ -14,7 +14,8 @@ import { analyzeResumeMatchWithAi } from "../features/resume-match/service.js";
 import { generateResumeRevisions } from "../features/resume-revision/service.js";
 import { generateGreetingWithAi } from "../features/greeting/service.js";
 import { buildResumeProfileWithAi } from "../features/resume/profile-service.js";
-import { getResume, saveResumeProfile } from "../features/resume/storage.js";
+import { generateResumeMarkdown } from "../features/resume-markdown/service.js";
+import { getResume, reusableResumeMarkdown, saveResumeMarkdown, saveResumeProfile } from "../features/resume/storage.js";
 import { getSettings } from "../features/settings/service.js";
 import { deepAnalysisUserMessage, resumeProfileUserMessage } from "../shared/ai/errors.js";
 import { requests, state, updateJobs } from "./runtime.js";
@@ -22,6 +23,7 @@ import { requests, state, updateJobs } from "./runtime.js";
 // 同一份 Resume contentVersion 的 Understanding 只允许一个在途请求。
 // 上传后预计算与随后点击 Match 即使时间上重叠，也会复用同一个 Promise。
 const resumeUnderstandingInFlight = new Map();
+const resumeMarkdownInFlight = new Map();
 
 // 请求开始时复制输入，避免用户切换岗位/简历后正在执行的请求读取到新状态。
 function frozenInputs(job, options = {}) {
@@ -152,6 +154,50 @@ export async function runResumeUnderstanding({ onUpdate = () => {} } = {}) {
   }
 }
 
+/** Markdown 与 Match 并行生成；失败只影响 QuickResume 联动，不阻断匹配。 */
+export async function runResumeMarkdown({ onUpdate = () => {} } = {}) {
+  const live = state.resumeState.data;
+  if (!live?.id || !live?.contentVersion || resumeBlockingMessage(live)) return false;
+  if (reusableResumeMarkdown(live)) { cachedUsage("resume_markdown"); return true; }
+  const key = `${live.id}:${live.contentVersion}`;
+  const existing = resumeMarkdownInFlight.get(key);
+  if (existing) return existing;
+  const snapshot = structuredClone(live);
+  const finishUsage = startUsage("resume_markdown");
+  const task = (async () => {
+    state.resumeState.markdownGenerating = true;
+    state.resumeState.markdownError = null;
+    onUpdate();
+    try {
+      const settings = await getSettings();
+      const result = await generateResumeMarkdown({ resume: snapshot, settings });
+      const current = state.resumeState.data;
+      if (!current || current.id !== snapshot.id || current.contentVersion !== snapshot.contentVersion) return false;
+      const saved = await saveResumeMarkdown(snapshot, result);
+      if (!saved) return false;
+      state.resumeState.data = saved;
+      finishUsage(true);
+      return true;
+    } catch (error) {
+      const current = state.resumeState.data;
+      if (current?.id === snapshot.id && current.contentVersion === snapshot.contentVersion) {
+        state.resumeState.markdownError = error.message || "简历 Markdown 生成失败，请重试。";
+      }
+      finishUsage(false);
+      return false;
+    } finally {
+      const current = state.resumeState.data;
+      if (!current || (current.id === snapshot.id && current.contentVersion === snapshot.contentVersion)) {
+        state.resumeState.markdownGenerating = false;
+      }
+      onUpdate();
+    }
+  })();
+  resumeMarkdownInFlight.set(key, task);
+  try { return await task; }
+  finally { if (resumeMarkdownInFlight.get(key) === task) resumeMarkdownInFlight.delete(key); }
+}
+
 /**
  * 执行简历流程：先 Match，成功后再启动独立 Revision。
  * Match 成功会立即持久化；Revision 即使失败也不会回滚 Match。
@@ -182,6 +228,8 @@ export async function runResumePipeline(job, { onUpdate = () => {} } = {}) {
   requests.invalidate("greeting", job.id);
   const finishMatchUsage = startUsage("resume_match");
   const matchTicket = requests.start("resume_match", job.id, matchKey);
+  // Markdown 不属于 Match 的前置依赖；与 Match 同时运行，任何一方先完成都独立展示/缓存。
+  void runResumeMarkdown({ onUpdate });
   onUpdate();
 
   let context;

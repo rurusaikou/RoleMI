@@ -50,6 +50,7 @@ test('non-resume match screen shows rejection and disables downstream actions', 
 
 test('4000 characters allowed; 4001 blocks understanding and all downstream API calls even with cached profile', async () => {
   assert.equal(resumeBlockingMessage({ rawText: '字'.repeat(4000) }), '');
+  assert.equal(resumeBlockingMessage({ rawText: ` ${'字 '.repeat(4000)}\n｜` }), '', '布局空白和列分隔符不应占用字数额度');
   assert.match(resumeBlockingMessage({ rawText: '字'.repeat(4001) }), /超过 4000 字/);
   installStorage();
   const resume = await setResume(structureResumeText('字'.repeat(4001), { fileName: 'long.pdf' }));

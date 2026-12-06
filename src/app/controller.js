@@ -17,7 +17,7 @@ import { bindJobsEvents, configureJobsController, renderFavorites, renderJobSumm
 import { bindDetailEvents, configureDetailController, renderDetail, startDeepAnalysis } from "./controllers/detail-controller.js";
 import { bindResumeEvents, configureResumeController, renderResumeFlow, restoreResumeState } from "./controllers/resume-controller.js";
 import { bindGreetingEvents, configureGreetingController, renderGreeting } from "./controllers/greeting-controller.js";
-import { bindFeedbackEvents, renderFeedbackJobs } from "./controllers/feedback-controller.js";
+import { bindFeedbackEvents, renderFeedbackJobs, renderQuickFeedback } from "./controllers/feedback-controller.js";
 
 function refresh() {
   syncTaskState();
@@ -26,6 +26,7 @@ function refresh() {
   renderResumeFlow();
   renderGreeting();
   renderFeedbackJobs();
+  renderQuickFeedback();
 }
 
 function openJobFromList(index, step, returnView = "jobs", options = {}) {

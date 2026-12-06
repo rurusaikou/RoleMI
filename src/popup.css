@@ -175,6 +175,8 @@ button:focus-visible {
   text-align: center;
 }
 
+.header-menu-item .about-menu-icon { font-size: 14px; }
+
 .header-menu-item .menu-icon {
   width: 17px;
   height: 17px;
@@ -1002,6 +1004,58 @@ ul {
   max-width: 560px;
   font-size: 13px;
 }
+
+.about-content {
+  display: grid;
+  gap: 24px;
+  padding: 14px 18px 36px;
+  color: #445066;
+  font-size: 13px;
+  line-height: 1.85;
+}
+
+.about-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #e8edf5;
+  padding: 8px 0 20px;
+}
+
+.about-hero img { flex: 0 0 auto; }
+.about-hero h1 { margin: 0 0 3px; color: var(--ink); font-size: 19px; line-height: 1.45; }
+.about-hero p { margin: 0; color: var(--primary); font-size: 12px; font-weight: 750; letter-spacing: 0.02em; }
+.about-content section { display: grid; gap: 10px; }
+.about-content h2 { margin: 0 0 2px; color: var(--ink); font-size: 16px; }
+.about-content p { margin: 0; }
+.about-content ul { display: grid; gap: 7px; margin: 0; padding-left: 20px; }
+.about-note { border-radius: 9px; padding: 12px 14px; color: #385574; background: #f1f6fd; }
+.about-github {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 4px;
+  border: 1px solid #cbd9ef;
+  border-radius: 6px;
+  padding: 1px 7px;
+  color: #285ea8;
+  background: #f7faff;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.7;
+  text-decoration: none;
+  vertical-align: baseline;
+}
+
+.about-github:hover,
+.about-github:focus-visible {
+  border-color: #93b5e8;
+  color: var(--primary-dark);
+  background: #edf4ff;
+  outline: none;
+}
+.about-content footer { border-top: 1px solid #e8edf5; padding-top: 20px; color: #47566c; }
+.about-content footer p { margin: 0 0 8px; }
+.about-content footer strong { color: var(--ink); }
 
 .help-groups {
   display: grid;
@@ -1855,9 +1909,32 @@ ul {
 
 .revision-card-head {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
+  grid-template-columns: 36px minmax(0, 1fr) auto;
   gap: 12px;
   align-items: start;
+}
+
+.revision-head-copy { min-width: 0; }
+
+.revision-edit-btn {
+  min-height: 30px;
+  border: 1px solid #8ab4f8;
+  border-radius: 6px;
+  padding: 5px 12px;
+  color: var(--primary);
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.revision-edit-btn:not(:disabled):hover { background: #f4f8ff; }
+
+.revision-edit-status {
+  margin: -8px 0 0 48px;
+  color: #667085;
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 .revision-head-icon {
@@ -2030,6 +2107,28 @@ ul {
   font-size: 12px;
   line-height: 1.6;
 }
+
+.result-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 38px;
+  border-top: 1px solid #edf1f6;
+  padding: 8px 12px 2px;
+  color: #667085;
+  font-size: 12px;
+}
+
+.result-feedback-label { min-width: 60px; color: #8a94a6; font-size: 12px; text-align: right; }
+.result-feedback-actions { display: flex; gap: 4px; }
+.icon-symbols { position: absolute; width: 0; height: 0; overflow: hidden; }
+.result-feedback-actions button { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px; padding: 0; color: #98a2b3; background: transparent; }
+.feedback-thumb { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.feedback-thumb.is-down { transform: rotate(180deg); }
+.result-feedback-actions button:hover, .result-feedback-actions button:focus-visible { color: #667085; background: #f5f7fa; outline: none; }
+.result-feedback-actions button.is-selected { color: var(--primary); background: transparent; }
+.result-feedback-actions button:disabled:not(.is-selected) { opacity: 0.5; }
 
 .positive {
   color: var(--primary);
@@ -2354,6 +2453,10 @@ ul {
   .revision-priority {
     margin-left: 0;
   }
+
+  .revision-card-head { grid-template-columns: 36px minmax(0, 1fr); }
+  .revision-edit-btn { grid-column: 2; justify-self: start; }
+  .revision-edit-status { margin-left: 48px; }
 
   .resume-revision summary {
     grid-template-columns: 36px minmax(0, 1fr) 18px;

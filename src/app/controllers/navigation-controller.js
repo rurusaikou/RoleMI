@@ -26,7 +26,7 @@ export function setView(view) {
     const active = button.dataset.tab === view && (view !== "jobs" || state.jobs.length > 0);
     button.classList.toggle("active", active);
   });
-  qs("#plugin").classList.toggle("task-mode", ["detail", "settings", "manual", "help", "feedback"].includes(view));
+  qs("#plugin").classList.toggle("task-mode", ["detail", "settings", "manual", "about", "help", "feedback"].includes(view));
   hooks.onView(view);
 }
 
@@ -65,7 +65,7 @@ export function bindNavigationEvents() {
       return;
     }
     // 只有从非辅助页进入时才记录返回目标；辅助页之间切换仍返回原业务页。
-    if (!["settings", "help", "feedback"].includes(state.navigation.view)) {
+    if (!["settings", "about", "help", "feedback"].includes(state.navigation.view)) {
       state.navigation.utilityReturnView = state.navigation.view;
     }
     closeMenu();
@@ -114,9 +114,10 @@ export function bindNavigationEvents() {
   });
 
   qs("#settingsBtn").addEventListener("click", () => openUtilityView("settings"));
+  qs("#aboutBtn").addEventListener("click", () => openUtilityView("about"));
   qs("#helpBtn").addEventListener("click", () => openUtilityView("help"));
   qs("#feedbackBtn").addEventListener("click", () => openUtilityView("feedback"));
-  for (const id of ["#settingsBackBtn", "#helpBackBtn", "#feedbackBackBtn"]) {
+  for (const id of ["#settingsBackBtn", "#aboutBackBtn", "#helpBackBtn", "#feedbackBackBtn"]) {
     qs(id).addEventListener("click", () => setView(state.navigation.utilityReturnView));
   }
   qs("#settingsBtn").classList.toggle("is-hidden", !API_SETTINGS_ENABLED);

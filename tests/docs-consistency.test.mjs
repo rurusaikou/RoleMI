@@ -107,6 +107,35 @@ test("文档与当前版本的 Resume Understanding / Match Pipeline 保持一�
   }
 });
 
+test("一键评价的数据边界、交互规格与排障文档保持一致", async () => {
+  const [controller, popup, featureSpec, architecture, dataModel, troubleshooting, privacy, dataUsage, changelog] = await Promise.all([
+    "src/app/controllers/feedback-controller.js",
+    "src/popup.html",
+    "docs/feature-spec.md",
+    "docs/architecture.md",
+    "docs/data-model.md",
+    "docs/troubleshooting.md",
+    "docs/release/privacy-policy.md",
+    "docs/release/data-usage.md",
+    "docs/CHANGELOG.md"
+  ].map((path) => readFile(new URL(path, root), "utf8")));
+  for (const type of ["result_helpful", "result_unhelpful"]) {
+    assert.ok(controller.includes(type));
+    assert.ok(featureSpec.includes(type));
+  }
+  for (const module of ["deep_analysis", "resume_match", "resume_revision", "greeting"]) {
+    assert.ok(popup.includes(`data-feedback-module="${module}"`));
+  }
+  assert.match(featureSpec, /16px.*28×28px.*2 秒/);
+  assert.match(architecture, /当前模块结果.*简历原文/);
+  assert.match(dataModel, /岗位 ID \+ 模块 \+ 结果版本/);
+  assert.match(troubleshooting, /feedback-rating-types\.sql/);
+  assert.match(privacy, /不会随一键评价提交简历原文/);
+  assert.match(dataUsage, /不会发送简历原文、附件或其他模块结果/);
+  assert.match(changelog, /D1 `feedback\.type` 使用 CHECK 约束/);
+  assert.ok(!changelog.includes("无需修改 D1 表结构"));
+});
+
 test("手动岗位录入上限与表单和文档保持一致且不显示计数", async () => {
   const { MANUAL_JD_MAX_LENGTH } = await import('../src/features/jobs/manual.js');
   const [html, controller, readme, spec, dataModel, product] = await Promise.all([
@@ -154,13 +183,9 @@ test("用户界面不暴露内部 Profile / Context 实现术语，Greeting 文�
     assert.ok(!readmeUserGuide.includes(implementationTerm), `README 用户说明不应暴露 ${implementationTerm}`);
   }
 
-  for (const copy of [
-    "从岗位要求出发，识别你的匹配优势、可迁移能力与关键缺口。",
-    "基于已有真实经历优化表达，提升简历与目标岗位的相关性。",
-    "结合岗位重点与个人优势，生成更有针对性的求职开场白。"
-  ]) {
-    assert.ok(html.includes(copy));
-  }
+  assert.ok(html.includes("结合岗位重点与个人优势，生成更有针对性的求职开场白。"));
+  assert.ok(!html.includes("从岗位要求出发，识别你的匹配优势、可迁移能力与关键缺口。"));
+  assert.ok(!html.includes("基于已有真实经历优化表达，提升简历与目标岗位的相关性。"));
 
   for (const doc of [featureSpec, aiPipeline]) {
     assert.match(doc, /内容密度|精简.*标准.*详细/);

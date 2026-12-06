@@ -4,10 +4,14 @@
  */
 import { backendUrl } from "../../shared/backend/config.js";
 import { getInstallationId } from "../../shared/backend/usage.js";
-import { qs } from "../../shared/ui/dom.js";
-import { state } from "../runtime.js";
+import { qs, qsa } from "../../shared/ui/dom.js";
+import { currentJob, state } from "../runtime.js";
 
 const MAX_FEEDBACK_LENGTH = 500;
+// 一键评价只在当前扩展会话内去重，不写入岗位/简历业务数据；重新生成结果会得到新 key。
+const quickRatings = new Map();
+// 每个静态反馈栏独立维护提示恢复计时器，切换岗位时必须取消旧计时器，避免迟到更新串页。
+const quickFeedbackTimers = new WeakMap();
 export function bindFeedbackEvents() {
   const content = qs("#feedbackContent");
   content.addEventListener("input", () => {
@@ -16,6 +20,98 @@ export function bindFeedbackEvents() {
     setFeedbackStatus("");
   });
   qs("#feedbackForm").addEventListener("submit", submitFeedback);
+  document.addEventListener("click", submitQuickFeedback);
+}
+
+export function renderQuickFeedback() {
+  const job = currentJob();
+  qsa(".result-feedback").forEach((bar) => {
+    const key = quickFeedbackKey(job, bar.dataset.feedbackModule);
+    if (bar.dataset.feedbackKey === key) return;
+    clearTimeout(quickFeedbackTimers.get(bar));
+    bar.dataset.feedbackKey = key;
+    const rating = quickRatings.get(key) || "";
+    bar.querySelectorAll("[data-rating]").forEach((button) => {
+      button.disabled = Boolean(rating);
+      button.classList.toggle("is-selected", button.dataset.rating === rating);
+    });
+    bar.querySelector(".result-feedback-label").textContent = "有帮助吗？";
+  });
+}
+
+function quickFeedbackKey(job, module) {
+  // 评价必须绑定“岗位 + 模块 + 结果版本”。Revision 没有独立 updatedAt，使用建议正文哈希区分重生成结果。
+  const version = module === "deep_analysis" ? job.deepAnalysis?.updatedAt
+    : module === "greeting" ? job.greeting?.updatedAt
+      : module === "resume_revision" ? quickValueHash(job.resumeMatch?.result?.revisions)
+        : job.resumeMatch?.updatedAt;
+  return `${job.id || "none"}:${module}:${version || "none"}`;
+}
+
+function quickValueHash(value) {
+  const text = JSON.stringify(value || []);
+  let hash = 0;
+  for (let index = 0; index < text.length; index += 1) hash = (hash * 31 + text.charCodeAt(index)) >>> 0;
+  return hash.toString(36);
+}
+
+export async function quickFeedbackPayload(job, module, rating, installationId) {
+  const snapshot = feedbackWorkflowSnapshot(job);
+  // 数据最小化边界：只附带被评价模块，不把其他 AI 结果或简历原文一起发送。
+  return {
+    installation_id: installationId,
+    type: rating === "helpful" ? "result_helpful" : "result_unhelpful",
+    content: `quick_rating:${module}`,
+    job_id: job.id,
+    job_title: job.title || null,
+    jd_content: job.description || null,
+    deep_analysis_result: module === "deep_analysis" ? snapshot.deepAnalysis : null,
+    match_result: module === "resume_match" ? snapshot.match : null,
+    revision_result: module === "resume_revision" ? snapshot.revision : null,
+    greeting_result: module === "greeting" ? snapshot.greeting : null
+  };
+}
+
+async function submitQuickFeedback(event) {
+  const button = event.target.closest(".result-feedback [data-rating]");
+  if (!button || button.disabled) return;
+  const bar = button.closest(".result-feedback");
+  const buttons = [...bar.querySelectorAll("[data-rating]")];
+  const status = bar.querySelector(".result-feedback-label");
+  const feedbackKey = bar.dataset.feedbackKey;
+  // 在 await 前冻结岗位引用与结果 key；用户切换岗位后，迟到响应只能写入原结果的会话评价。
+  const job = currentJob();
+  buttons.forEach((item) => { item.disabled = true; });
+  status.textContent = "提交中…";
+  try {
+    const payload = await quickFeedbackPayload(job, bar.dataset.feedbackModule, button.dataset.rating, await getInstallationId());
+    const response = await fetch(backendUrl("/api/feedback"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(30000)
+    });
+    if (!response.ok) throw new Error();
+    quickRatings.set(feedbackKey, button.dataset.rating);
+    if (bar.dataset.feedbackKey !== feedbackKey) return;
+    button.classList.add("is-selected");
+    status.textContent = "感谢反馈";
+    restoreQuickFeedbackLabel(bar, status);
+  } catch {
+    buttons.forEach((item) => { item.disabled = false; });
+    status.textContent = "提交失败";
+    restoreQuickFeedbackLabel(bar, status);
+  }
+}
+
+function restoreQuickFeedbackLabel(bar, status) {
+  // 状态文案原位短暂展示，固定占位保证反馈前后不发生横向跳动。
+  clearTimeout(quickFeedbackTimers.get(bar));
+  const timer = setTimeout(() => {
+    status.textContent = "有帮助吗？";
+    quickFeedbackTimers.delete(bar);
+  }, 2000);
+  quickFeedbackTimers.set(bar, timer);
 }
 
 export function renderFeedbackJobs() {

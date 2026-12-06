@@ -8,11 +8,12 @@ import { extractResponseContent, extractTokenUsage } from "../../shared/ai/respo
 import { MODEL_INPUT_LIMITS, MODEL_REASONING_EFFORT, MODEL_TOKEN_LIMITS } from "../../shared/ai/token-limits.js";
 import { RESUME_PROFILE_RESPONSE_SCHEMA, resumeProfileMessages } from "./profile-prompt.js";
 import { parseResumeProfileResponse } from "./profile-response.js";
+import { resumeTextLength } from "../../shared/context/resume-text.js";
 
 export async function buildResumeProfileWithAi({ resume, settings }) {
   const rawText = String(resume?.rawText || "").trim();
   if (!resume?.id || !resume?.contentVersion || !rawText) throw new Error("请先上传可读取文本的简历。");
-  if (rawText.length > MODEL_INPUT_LIMITS.resumeProfileChars) {
+  if (resumeTextLength(rawText) > MODEL_INPUT_LIMITS.resumeProfileChars) {
     throw new Error(`当前简历超过 ${MODEL_INPUT_LIMITS.resumeProfileChars} 字，暂无法完成简历理解。`);
   }
   validateModelSettings(settings);
