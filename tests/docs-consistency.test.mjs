@@ -136,6 +136,24 @@ test("一键评价的数据边界、交互规格与排障文档保持一致", as
   assert.ok(!changelog.includes("无需修改 D1 表结构"));
 });
 
+test("生产发布手册覆盖当前后端、Markdown、QuickResume 与一键评价契约", async () => {
+  const [buildGuide, releaseIndex, checklist] = await Promise.all([
+    "docs/release/frontend-production-build.md",
+    "docs/release/README.md",
+    "docs/release/release-checklist.md"
+  ].map((path) => readFile(new URL(path, root), "utf8")));
+  for (const doc of [buildGuide, releaseIndex]) {
+    assert.match(doc, /https:\/\/api\.rolemi\.top/);
+    assert.match(doc, /resume_markdown/);
+    assert.match(doc, /QuickResume/);
+    assert.match(doc, /result_helpful|一键反馈|点赞/);
+  }
+  assert.match(buildGuide, /当前前端基线为 156 项、后端基线为 23 项/);
+  assert.match(buildGuide, /RoleMI-v3\.2\.0-chrome\.zip/);
+  assert.match(checklist, /后端 Vitest：23\/23/);
+  assert.ok(!buildGuide.includes("ROLEMI_BACKEND_URL=https://rolemi-backend.jobget.workers.dev"));
+});
+
 test("手动岗位录入上限与表单和文档保持一致且不显示计数", async () => {
   const { MANUAL_JD_MAX_LENGTH } = await import('../src/features/jobs/manual.js');
   const [html, controller, readme, spec, dataModel, product] = await Promise.all([
